@@ -1,0 +1,2982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="build-version" content="3.0.0" />
+  <title>Astra Leshi: The Curved Blade of the Winds</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #030407;
+      color: #f0f4f8;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 177.78vh;
+      max-height: 56.25vw;
+      background: #060811;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.98);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Cinematic widescreen letterbox bars */
+    .letterbox {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 36px;
+      background: #020306;
+      z-index: 8;
+      pointer-events: none;
+    }
+    #letterbox-top { top: 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    #letterbox-bottom { bottom: 0; border-top: 1px solid rgba(255,255,255,0.07); }
+
+    #hud-top {
+      position: absolute;
+      top: 7px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 12;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      color: rgba(226, 232, 240, 0.85);
+    }
+    #hud-controls {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #e0f2fe;
+      padding: 3px 10px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .hud-btn:hover {
+      background: rgba(30, 58, 95, 0.95);
+      border-color: #38bdf8;
+    }
+    #subtitle-box {
+      position: absolute;
+      bottom: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84%;
+      max-width: 940px;
+      background: linear-gradient(180deg, rgba(8, 12, 24, 0.86), rgba(4, 7, 15, 0.95));
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      border-radius: 10px;
+      padding: 13px 22px;
+      text-align: center;
+      z-index: 14;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+    #subtitle-box.visible {
+      opacity: 1;
+    }
+    #speaker-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      margin-bottom: 4px;
+      color: #7dd3fc;
+    }
+    #dialogue-text {
+      font-size: clamp(15px, 1.8vw, 20.5px);
+      line-height: 1.4;
+      color: #f8fafc;
+      font-weight: 400;
+    }
+    #choice-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.74);
+      backdrop-filter: blur(3px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 24px;
+    }
+    #choice-overlay.active {
+      display: flex;
+      animation: fadeIn 0.35s ease forwards;
+    }
+    #choice-prompt {
+      font-size: clamp(18px, 2.3vw, 28px);
+      font-weight: 700;
+      color: #e0f2fe;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+      margin-bottom: 24px;
+      text-align: center;
+      max-width: 780px;
+    }
+    .choice-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      max-width: 860px;
+      width: 100%;
+    }
+    .choice-btn {
+      flex: 1 1 320px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(9, 13, 26, 0.98));
+      border: 2px solid rgba(125, 211, 252, 0.45);
+      border-radius: 12px;
+      padding: 20px 22px;
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+    .choice-btn:hover {
+      transform: translateY(-4px);
+      border-color: #38bdf8;
+      box-shadow: 0 14px 36px rgba(56, 189, 248, 0.35);
+    }
+    .choice-btn .choice-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    .choice-btn .choice-title {
+      font-size: clamp(16px, 1.7vw, 20px);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .choice-btn .choice-desc {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    #title-overlay, #ending-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at 60% 45%, rgba(12, 20, 38, 0.32) 0%, rgba(4, 6, 14, 0.88) 100%);
+    }
+    #ending-overlay {
+      display: none;
+      background: rgba(4, 6, 14, 0.91);
+    }
+    .movie-kicker {
+      font-size: 13px;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+    }
+    .movie-title {
+      font-size: clamp(32px, 4.8vw, 66px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #ffffff;
+      text-shadow: 0 0 32px rgba(125, 211, 252, 0.65);
+      margin-bottom: 10px;
+    }
+    .movie-sub {
+      font-size: clamp(14px, 1.55vw, 17.5px);
+      color: #e2e8f0;
+      max-width: 640px;
+      margin-bottom: 28px;
+      line-height: 1.5;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    }
+    .primary-btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #030e1a;
+      font-weight: 800;
+      font-size: 16.5px;
+      letter-spacing: 1px;
+      padding: 14px 36px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.55);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .primary-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 38px rgba(56, 189, 248, 0.85);
+    }
+    #credits-container {
+      width: 100%;
+      max-width: 700px;
+      height: 290px;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 22px;
+      mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+    }
+    #credits-scroll {
+      position: absolute;
+      width: 100%;
+      top: 100%;
+      text-align: center;
+      line-height: 1.8;
+    }
+    .credit-role {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #7dd3fc;
+      margin-top: 18px;
+    }
+    .credit-name {
+      font-size: 19px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    #version-toast {
+      position: absolute;
+      bottom: 10px;
+      right: 18px;
+      font-size: 11px;
+      color: rgba(148, 163, 184, 0.72);
+      z-index: 30;
+      pointer-events: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrapper">
+    <canvas id="movie-canvas" width="1280" height="720"></canvas>
+    <div id="letterbox-top" class="letterbox"></div>
+    <div id="letterbox-bottom" class="letterbox"></div>
+
+    <div id="hud-top">
+      <div id="scene-indicator">OPENING TITLE</div>
+      <div id="hud-controls">
+        <span id="timer-display">00:00 / 04:20</span>
+        <button class="hud-btn" id="mute-btn" title="Toggle Audio">🔊 Audio On</button>
+        <button class="hud-btn" id="restart-hud-btn" title="Restart Movie">↺ Restart</button>
+      </div>
+    </div>
+
+    <div id="subtitle-box">
+      <div id="speaker-label">NARRATOR</div>
+      <div id="dialogue-text"></div>
+    </div>
+
+    <div id="choice-overlay">
+      <div id="choice-prompt">Make Your Decision</div>
+      <div class="choice-cards" id="choice-cards"></div>
+    </div>
+
+    <div id="title-overlay">
+      <div class="movie-kicker">A Film by Stiben Lagos</div>
+      <h1 class="movie-title">ASTRA LESHI</h1>
+      <div class="movie-sub">
+        Armed with the Curved Blade of the Winds, a young warrior leaves his village to avenge his father—and uncover a shadow hidden close to home.
+      </div>
+      <button class="primary-btn" id="start-btn">▶ START MOVIE</button>
+    </div>
+
+    <div id="ending-overlay">
+      <div class="movie-kicker" id="ending-badge">ENDING REACHED</div>
+      <h2 class="movie-title" id="ending-title" style="font-size: clamp(24px, 3.5vw, 44px);">THE END</h2>
+      <div id="credits-container">
+        <div id="credits-scroll">
+          <div class="credit-role">Created, Written, Animated &amp; Directed By</div>
+          <div class="credit-name">Stiben Lagos</div>
+          <div class="credit-role">Main Cast</div>
+          <div class="credit-name">Astra Leshi — Wielder of the Curved Blade of the Winds</div>
+          <div class="credit-name">Lady Leshi — Astra's Mother</div>
+          <div class="credit-name">The Giant Samurai Skeleton — Guardian of the Ancient Gate</div>
+          <div class="credit-name">Lord Regent — Twin-Dagger Shadow Master of the Village</div>
+          <div class="credit-role">Signature Technique</div>
+          <div class="credit-name">Wind Blade — Horizontal Gale Severance</div>
+          <div class="credit-role">Weapon Design Inspiration</div>
+          <div class="credit-name">Curved Blade of the Winds (Deepwoken)</div>
+          <div class="credit-role">Engine &amp; Synthesizer</div>
+          <div class="credit-name">HTML5 Anime Cel-Shaded Canvas &amp; Web Audio API</div>
+          <div class="credit-role" style="margin-top: 28px;">Thank You For Watching!</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="replay-btn">↺ WATCH AGAIN &amp; EXPLORE OTHER ENDING</button>
+    </div>
+
+    <div id="version-toast">Build v3.0.0</div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. BUILD VERSION & CACHE-BYPASS UPDATE CHECK (NO RELOAD LOOPS, NO MID-PLAY INTERRUPT)
+       ========================================================================= */
+    const APP_BUILD_VERSION = "3.0.0";
+
+    async function checkForNewerBuild(isPlaybackActive) {
+      if (isPlaybackActive) return false;
+      try {
+        const cacheBypassUrl = window.location.pathname + "?v_check=" + Date.now();
+        const response = await fetch(cacheBypassUrl, {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache"
+          }
+        });
+        if (!response.ok) return false;
+        const htmlText = await response.text();
+        const match = htmlText.match(/<meta\s+name=["']build-version["']\s+content=["']([^"']+)["']/i);
+        if (match && match[1] && match[1] !== APP_BUILD_VERSION) {
+          const alreadyReloadedFor = sessionStorage.getItem("astra_leshi_last_reloaded_to");
+          if (alreadyReloadedFor !== match[1]) {
+            sessionStorage.setItem("astra_leshi_last_reloaded_to", match[1]);
+            window.location.replace(window.location.pathname + "?build=" + encodeURIComponent(match[1]));
+            return true;
+          }
+        }
+      } catch (err) {
+        // Offline or local file:// mode — continue smoothly
+      }
+      return false;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("version-toast").textContent = "Build v" + APP_BUILD_VERSION;
+      checkForNewerBuild(false);
+    });
+
+    /* =========================================================================
+       2. WEB AUDIO API PROCEDURAL MUSIC & COMBAT SOUND EFFECTS ENGINE
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.masterGain = null;
+        this.bgmInterval = null;
+        this.windNode = null;
+        this.windGain = null;
+        this.currentMood = "calm";
+        this.step = 0;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 0.42;
+        this.masterGain.connect(this.ctx.destination);
+        this.setupAmbientWind();
+        this.startBGM();
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+      }
+
+      setupAmbientWind() {
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        this.windNode = this.ctx.createBufferSource();
+        this.windNode.buffer = buffer;
+        this.windNode.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 360;
+        filter.Q.value = 3.0;
+
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0.06;
+
+        this.windNode.connect(filter);
+        filter.connect(this.windGain);
+        this.windGain.connect(this.masterGain);
+        this.windNode.start();
+      }
+
+      setMood(mood) {
+        this.currentMood = mood;
+        if (!this.windGain || !this.ctx) return;
+        const targetWind = mood === "battle" ? 0.14 : mood === "mystic" ? 0.09 : 0.05;
+        this.windGain.gain.setTargetAtTime(targetWind, this.ctx.currentTime, 0.4);
+      }
+
+      startBGM() {
+        if (this.bgmInterval) clearInterval(this.bgmInterval);
+        const scales = {
+          calm: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25],
+          mystic: [196.0, 233.08, 261.63, 311.13, 349.23, 392.0, 466.16],
+          battle: [146.83, 164.81, 174.61, 220.0, 233.08, 293.66, 329.63],
+          tragic: [130.81, 155.56, 196.0, 207.65, 261.63, 311.13]
+        };
+        const patterns = {
+          calm: [0, 2, 4, 5, 4, 2, 1, 3],
+          mystic: [0, 3, 5, 6, 4, 2, 5, 1],
+          battle: [0, 0, 3, 4, 0, 5, 4, 2],
+          tragic: [5, 3, 2, 0, 4, 2, 1, 0]
+        };
+
+        this.bgmInterval = setInterval(() => {
+          if (!this.ctx || this.muted || this.ctx.state !== "running") return;
+          const mood = this.currentMood;
+          const scale = scales[mood] || scales.calm;
+          const pat = patterns[mood] || patterns.calm;
+          const noteFreq = scale[pat[this.step % pat.length]];
+          this.step++;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = mood === "battle" ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(noteFreq, now);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = mood === "battle" ? 980 : 720;
+
+          const dur = mood === "battle" ? 0.34 : 0.65;
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(mood === "battle" ? 0.085 : 0.065, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }, 420);
+      }
+
+      playSFX(type) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+
+        if (type === "windSlash") {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(1120, now);
+          osc.frequency.exponentialRampToValueAtTime(175, now + 0.45);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.5);
+
+          const chime = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          chime.type = "triangle";
+          chime.frequency.setValueAtTime(1640, now);
+          chime.frequency.exponentialRampToValueAtTime(940, now + 0.35);
+          cGain.gain.setValueAtTime(0.16, now);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          chime.connect(cGain);
+          cGain.connect(this.masterGain);
+          chime.start(now);
+          chime.stop(now + 0.38);
+        } else if (type === "swordClash") {
+          // Metallic Katana / Dagger / Curved Blade ring
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(1950, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.32);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.36);
+
+          const ring = this.ctx.createOscillator();
+          const rGain = this.ctx.createGain();
+          ring.type = "sine";
+          ring.frequency.setValueAtTime(2840, now);
+          ring.frequency.exponentialRampToValueAtTime(1420, now + 0.38);
+          rGain.gain.setValueAtTime(0.18, now);
+          rGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          ring.connect(rGain);
+          rGain.connect(this.masterGain);
+          ring.start(now);
+          ring.stop(now + 0.42);
+        } else if (type === "daggerSlash") {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(1480, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.22);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (type === "gateRumble") {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(64, now);
+          osc.frequency.linearRampToValueAtTime(38, now + 1.5);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 1.6);
+        } else if (type === "lotusChime") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.13, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.6);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.65);
+          });
+        } else if (type === "shadowBeam") {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.exponentialRampToValueAtTime(46, now + 0.95);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 1.05);
+        } else if (type === "heavyImpact") {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(118, now);
+          osc.frequency.exponentialRampToValueAtTime(25, now + 0.42);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* =========================================================================
+       3. PARTICLE, SHOCKWAVE & AFTERIMAGE SYSTEM (60FPS CHROMEBOOK OPTIMIZED)
+       ========================================================================= */
+    const canvas = document.getElementById("movie-canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const W = 1280;
+    const H = 720;
+
+    const particles = [];
+    const shockwaves = [];
+
+    function spawnParticle(x, y, vx, vy, size, color, life, type = "dot") {
+      if (particles.length > 260) particles.shift();
+      particles.push({ x, y, vx, vy, size, color, life, maxLife: life, type });
+    }
+
+    function spawnSparks(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 150 + Math.random() * 420;
+        spawnParticle(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, 2.8, color, 0.35 + Math.random() * 0.25, "spark");
+      }
+      shockwaves.push({ x, y, r: 10, maxR: 145, color, life: 0.36, maxLife: 0.36 });
+    }
+
+    function updateAndDrawParticles(dt) {
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt;
+        if (sw.life <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        const prog = 1 - sw.life / sw.maxLife;
+        const r = sw.r + (sw.maxR - sw.r) * prog;
+        ctx.save();
+        ctx.globalAlpha = (1 - prog) * 0.78;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 4.5 * (1 - prog);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.type === "spark") p.vy += 460 * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (p.type === "wind" || p.type === "spark") {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.size;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 0.065, p.y - p.vy * 0.065);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       4. HIGH-DETAIL ANIME CEL-SHADED CHARACTER & WEAPON RENDERERS
+       ========================================================================= */
+
+    // Shared Expressive Anime Head & Face Renderer with Cel-Shading & Specular Eye Highlights
+    function drawAnimeFace(headY, opts = {}) {
+      const {
+        eyeColor = "#0284c7",
+        eyeHighlight = "#7dd3fc",
+        browType = "determined",
+        mouthType = "neutral",
+        injured = false
+      } = opts;
+
+      // Neck with cel-shaded shadow under chin
+      ctx.fillStyle = "#e5b299";
+      ctx.fillRect(-5, headY + 11, 10, 11);
+      ctx.fillStyle = "#c98e73";
+      ctx.beginPath();
+      ctx.moveTo(-5, headY + 11);
+      ctx.lineTo(5, headY + 11);
+      ctx.lineTo(5, headY + 16);
+      ctx.lineTo(-5, headY + 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sharp Anime Jawline & Cheek Contour
+      const skinGrad = ctx.createLinearGradient(-12, headY - 12, 14, headY + 16);
+      skinGrad.addColorStop(0, "#ffece0");
+      skinGrad.addColorStop(0.65, "#fbd3be");
+      skinGrad.addColorStop(1, "#df9f82");
+      ctx.fillStyle = skinGrad;
+      ctx.strokeStyle = "#5c3a2e";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-14.5, headY - 6);
+      ctx.quadraticCurveTo(-15.5, headY + 6, -4, headY + 14.5);
+      ctx.quadraticCurveTo(4, headY + 17.5, 11.5, headY + 11);
+      ctx.quadraticCurveTo(15.5, headY + 4, 14.5, headY - 6);
+      ctx.arc(0, headY - 5, 14.5, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle Anime Nose Bridge & Shadow
+      ctx.strokeStyle = "#b5765c";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(9.5, headY + 1);
+      ctx.lineTo(11.2, headY + 4.5);
+      ctx.lineTo(9.2, headY + 5.5);
+      ctx.stroke();
+
+      // Expressive Anime Eye (Upper Lash, Layered Iris, Double Specular Highlight)
+      const ex = 7.2;
+      const ey = headY + 0.5;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 4.6, 3.0, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      // Upper eye shadow
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.ellipse(ex, ey - 1.3, 4.3, 1.4, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Detailed Iris
+      const irisGrad = ctx.createRadialGradient(ex + 0.6, ey, 0.5, ex + 0.6, ey, 2.8);
+      irisGrad.addColorStop(0, "#0f172a");
+      irisGrad.addColorStop(0.45, eyeColor);
+      irisGrad.addColorStop(1, eyeHighlight);
+      ctx.fillStyle = irisGrad;
+      ctx.beginPath();
+      ctx.arc(ex + 0.6, ey, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Specular Anime Catchlights
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex + 1.4, ey - 1.0, 1.05, 0, Math.PI * 2);
+      ctx.arc(ex - 0.3, ey + 0.9, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sharp Upper Eyelash Line
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(ex - 4.5, ey - 1.2);
+      ctx.quadraticCurveTo(ex, ey - 3.6, ex + 4.8, ey - 1.0);
+      ctx.stroke();
+
+      // Eyebrow Expression
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (browType === "worried") {
+        ctx.moveTo(1.5, headY - 7.2);
+        ctx.lineTo(11.5, headY - 4.0);
+      } else if (browType === "menacing") {
+        ctx.moveTo(2.0, headY - 3.5);
+        ctx.lineTo(12.0, headY - 6.8);
+      } else {
+        ctx.moveTo(1.8, headY - 5.2);
+        ctx.lineTo(11.8, headY - 3.6);
+      }
+      ctx.stroke();
+
+      // Mouth Expression
+      ctx.strokeStyle = "#88392a";
+      ctx.lineWidth = 1.5;
+      if (mouthType === "shout") {
+        ctx.fillStyle = "#7f1d1d";
+        ctx.beginPath();
+        ctx.ellipse(8.2, headY + 9.2, 3.2, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (mouthType === "worried") {
+        ctx.beginPath();
+        ctx.arc(8.0, headY + 10.5, 3.2, Math.PI * 1.18, Math.PI * 1.82);
+        ctx.stroke();
+      } else if (mouthType === "smile") {
+        ctx.beginPath();
+        ctx.arc(8.0, headY + 7.5, 3.4, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.stroke();
+      } else if (mouthType === "smirk") {
+        ctx.beginPath();
+        ctx.moveTo(5.2, headY + 9.2);
+        ctx.quadraticCurveTo(8.5, headY + 9.8, 11.2, headY + 7.6);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(5.5, headY + 9.0);
+        ctx.lineTo(10.5, headY + 8.8);
+        ctx.stroke();
+      }
+
+      if (injured) {
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(3.5, headY + 5.5);
+        ctx.lineTo(9.5, headY + 7.5);
+        ctx.stroke();
+      }
+    }
+
+    // 1. ASTRA LESHI: Upgraded anime proportions, wind-reactive white hair, white cloak over black combat suit,
+    // and gleaming Deepwoken Curved Blade of the Winds with wind slash trail
+    function drawAstra(x, y, scale = 1, opts = {}) {
+      const {
+        facing = 1,
+        time = 0,
+        swordDrawn = true,
+        windAura = false,
+        injured = false,
+        kneeling = false,
+        lying = false,
+        attackSwing = 0,
+        guardPose = false,
+        hugging = false,
+        walking = false,
+        dashing = false,
+        shouting = false
+      } = opts;
+
+      ctx.save();
+      ctx.translate(x, y);
+      if (lying) {
+        ctx.rotate(-Math.PI / 2);
+        ctx.translate(0, 22);
+      }
+      ctx.scale(scale * facing, scale);
+
+      const breathe = Math.sin(time * 3.4) * 2;
+      const bodyLean = dashing ? 0.34 : guardPose ? -0.12 : walking ? 0.09 : kneeling ? 0.15 : 0;
+      const cloakWave = Math.sin(time * 6.2) * 10 + (windAura || dashing ? Math.sin(time * 18) * 14 : 0);
+      const yOffset = kneeling ? 30 : 0;
+
+      // Ground contact shadow
+      if (!lying) {
+        const shGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+        shGrad.addColorStop(0, "rgba(0,0,0,0.62)");
+        shGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 42, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Swirling Cyan Wind Aura
+      if (windAura || dashing) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.62)";
+        ctx.lineWidth = 2.4;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          const r = 46 + i * 16;
+          const a0 = time * (6.5 + i * 1.6) + i * 2.1;
+          ctx.arc(0, -72 + yOffset, r, a0, a0 + 1.7);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // --- LEGS (Black Tactical Soldier Suit with Armored Knee Plates) ---
+      if (kneeling) {
+        ctx.fillStyle = "#090d16";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-18, -36 + yOffset, 13, 36, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(4, -34 + yOffset, 12, 22, 5);
+        ctx.roundRect(6, -16 + yOffset, 24, 11, 5);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const stride = walking ? Math.sin(time * 8.5) * 15 : dashing ? 22 : guardPose ? 12 : 0;
+        drawSoldierLeg(-8 - stride * 0.45, -56, -stride * 0.028, true);
+        drawSoldierLeg(6 + stride * 0.45, -56, stride * 0.028, false);
+      }
+
+      ctx.save();
+      ctx.translate(0, -56 + yOffset + breathe);
+      ctx.rotate(bodyLean);
+
+      // --- FLOWING WHITE CLOAK (Multi-fold Cel Shading & Cyan Trim) ---
+      const cloakGrad = ctx.createLinearGradient(-50, -56, 18, 50);
+      cloakGrad.addColorStop(0, injured ? "#cbd5e1" : "#ffffff");
+      cloakGrad.addColorStop(0.55, injured ? "#94a3b8" : "#e2e8f0");
+      cloakGrad.addColorStop(1, injured ? "#475569" : "#94a3b8");
+      ctx.fillStyle = cloakGrad;
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-16, -55);
+      ctx.quadraticCurveTo(-56 - cloakWave * 0.75, -2, -52 - cloakWave * 1.2, 50);
+      ctx.lineTo(-22 - cloakWave * 0.85, 45);
+      ctx.lineTo(-4 - cloakWave * 0.6, 50);
+      ctx.lineTo(16 - cloakWave * 0.45, 48);
+      ctx.lineTo(14, -52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cloak fold shadow lines
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-14, -44);
+      ctx.quadraticCurveTo(-34 - cloakWave * 0.6, 4, -22 - cloakWave * 0.85, 45);
+      ctx.moveTo(-4, -44);
+      ctx.quadraticCurveTo(-14 - cloakWave * 0.4, 6, -4 - cloakWave * 0.6, 50);
+      ctx.stroke();
+
+      // Glowing Cyan Wind Hem Trim
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-50 - cloakWave * 1.15, 47);
+      ctx.lineTo(-22 - cloakWave * 0.85, 42);
+      ctx.lineTo(-4 - cloakWave * 0.6, 47);
+      ctx.lineTo(15 - cloakWave * 0.45, 45);
+      ctx.stroke();
+
+      // --- BLACK SOLDIER COMBAT SUIT TORSO ---
+      const suitGrad = ctx.createLinearGradient(-17, -56, 17, 4);
+      suitGrad.addColorStop(0, "#1e293b");
+      suitGrad.addColorStop(0.5, "#0f172a");
+      suitGrad.addColorStop(1, "#020617");
+      ctx.fillStyle = suitGrad;
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-17, -56, 34, 58, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tactical Chest Plates & Ribbing
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-14, -50, 12.5, 17, 3);
+      ctx.roundRect(1.5, -50, 12.5, 17, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -26);
+      ctx.lineTo(12, -26);
+      ctx.moveTo(-12, -19);
+      ctx.lineTo(12, -19);
+      ctx.stroke();
+
+      // Tactical Utility Belt & Cyan Buckle
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(-17, -11, 34, 9);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-4.5, -10, 9, 7);
+
+      // --- HIGH-COLLARED WHITE MANTLE ---
+      const mantleGrad = ctx.createLinearGradient(0, -61, 0, -34);
+      mantleGrad.addColorStop(0, "#ffffff");
+      mantleGrad.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = mantleGrad;
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-23, -59);
+      ctx.quadraticCurveTo(0, -45, 23, -59);
+      ctx.lineTo(28, -37);
+      ctx.quadraticCurveTo(0, -25, -28, -37);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, -40, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (injured) {
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-9, -36);
+        ctx.lineTo(8, -24);
+        ctx.moveTo(4, -38);
+        ctx.lineTo(-6, -22);
+        ctx.stroke();
+      }
+
+      // --- EXPRESSIVE ANIME HEAD & WIND-SWEPT WHITE HAIR ---
+      const headY = -75;
+      drawAnimeFace(headY, {
+        eyeColor: "#0284c7",
+        eyeHighlight: "#bae6fd",
+        browType: "determined",
+        mouthType: shouting ? "shout" : hugging ? "smile" : "neutral",
+        injured
+      });
+
+      // Back White Hair Spikes
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.moveTo(-14, headY - 2);
+      ctx.lineTo(-27, headY - 11);
+      ctx.lineTo(-17, headY - 18);
+      ctx.lineTo(-23, headY - 27);
+      ctx.lineTo(-6, headY - 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Layered White Hair & Anime Hair Shine
+      const hairGrad = ctx.createLinearGradient(0, headY - 30, 0, headY + 4);
+      hairGrad.addColorStop(0, "#ffffff");
+      hairGrad.addColorStop(0.75, "#f1f5f9");
+      hairGrad.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = hairGrad;
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-16, headY);
+      ctx.lineTo(-24, headY - 14);
+      ctx.lineTo(-11, headY - 16);
+      ctx.lineTo(-14, headY - 30);
+      ctx.lineTo(0, headY - 21);
+      ctx.lineTo(11, headY - 30);
+      ctx.lineTo(14, headY - 17);
+      ctx.lineTo(23, headY - 10);
+      ctx.lineTo(14.5, headY - 1);
+      ctx.lineTo(9.5, headY - 8);
+      ctx.lineTo(4.5, headY - 1.5);
+      ctx.lineTo(-1.5, headY - 8.5);
+      ctx.lineTo(-9, headY - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Anime Hair Halo Highlight
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, headY - 15);
+      ctx.quadraticCurveTo(0, headY - 18, 9, headY - 14);
+      ctx.stroke();
+
+      // --- SWORD ARM & CURVED BLADE OF THE WINDS ---
+      ctx.save();
+      ctx.translate(4, -44);
+      if (hugging) {
+        ctx.rotate(-0.52);
+      } else if (guardPose) {
+        ctx.rotate(-0.85);
+      } else if (attackSwing > 0) {
+        ctx.rotate(-1.45 + attackSwing * 2.8);
+      } else {
+        ctx.rotate(0.24 + Math.sin(time * 3.2) * 0.04);
+      }
+
+      // Armored Pauldron & Sleeve
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-3, -4.5, 29, 9, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(26, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (swordDrawn && !hugging) {
+        // Hilt & Winged Wind Crossguard
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(22, -3, 14, 6);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(35, -13);
+        ctx.lineTo(43, -2);
+        ctx.lineTo(39, 13);
+        ctx.lineTo(32, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Deepwoken Curved Blade of the Winds
+        const bladeGrad = ctx.createLinearGradient(38, 0, 138, -36);
+        bladeGrad.addColorStop(0, "#f0f9ff");
+        bladeGrad.addColorStop(0.5, "#7dd3fc");
+        bladeGrad.addColorStop(0.85, "#bae6fd");
+        bladeGrad.addColorStop(1, "#ffffff");
+        ctx.fillStyle = bladeGrad;
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(38, -4.5);
+        ctx.quadraticCurveTo(90, -10, 140, -36);
+        ctx.quadraticCurveTo(94, 3, 38, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Wind Edge Fuller
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(42, -1);
+        ctx.quadraticCurveTo(90, -6, 134, -32);
+        ctx.stroke();
+
+        // Motion Slash Arc during swing
+        if (attackSwing > 0.15) {
+          ctx.save();
+          ctx.globalAlpha = Math.sin(attackSwing * Math.PI) * 0.75;
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.arc(26, 0, 118, -0.65, 0.15);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawSoldierLeg(x, y, angle, isBack) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = isBack ? "#060911" : "#0f172a";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-6, 0, 12, 56, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.roundRect(-6.5, 22, 13, 8, 3);
+      ctx.fill();
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.roundRect(-6, 44, 15, 12, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. LADY LESHI (ASTRA'S MOM): Expressive anime noblewoman, white hair, ornate red & gold dress
+    function drawMom(x, y, scale = 1, opts = {}) {
+      const { facing = -1, time = 0, fallen = false, hugging = false, worried = true } = opts;
+      ctx.save();
+      ctx.translate(x, y);
+      if (fallen) {
+        ctx.rotate(Math.PI / 2);
+        ctx.translate(0, -16);
+      }
+      ctx.scale(scale * facing, scale);
+
+      const breathe = Math.sin(time * 2.8) * 1.8;
+
+      if (!fallen) {
+        const shGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+        shGrad.addColorStop(0, "rgba(0,0,0,0.48)");
+        shGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Layered Crimson & Gold Noble Dress
+      const dressGrad = ctx.createLinearGradient(0, -108, 0, 0);
+      dressGrad.addColorStop(0, "#ef4444");
+      dressGrad.addColorStop(0.45, "#b91c1c");
+      dressGrad.addColorStop(1, "#450a0a");
+      ctx.fillStyle = dressGrad;
+      ctx.strokeStyle = "#7f1d1d";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -106 + breathe);
+      ctx.lineTo(14, -106 + breathe);
+      ctx.quadraticCurveTo(23, -52, 30, -3);
+      ctx.lineTo(-30, -3);
+      ctx.quadraticCurveTo(-23, -52, -14, -106 + breathe);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold Embroidery Trim & Folds
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-28, -7);
+      ctx.lineTo(28, -7);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(69, 10, 10, 0.55)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-8, -66 + breathe);
+      ctx.lineTo(-15, -5);
+      ctx.moveTo(8, -66 + breathe);
+      ctx.lineTo(15, -5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fde68a";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1;
+      ctx.fillRect(-15, -72 + breathe, 30, 8);
+      ctx.strokeRect(-15, -72 + breathe, 30, 8);
+
+      // Expressive Anime Face
+      const headY = -124 + breathe;
+      drawAnimeFace(headY, {
+        eyeColor: "#0369a1",
+        eyeHighlight: "#bae6fd",
+        browType: worried && !fallen ? "worried" : "determined",
+        mouthType: hugging ? "smile" : worried && !fallen ? "worried" : "neutral",
+        injured: false
+      });
+
+      // Flowing Layered White Hair
+      const hairGrad = ctx.createLinearGradient(0, headY - 18, 0, headY + 46);
+      hairGrad.addColorStop(0, "#ffffff");
+      hairGrad.addColorStop(0.7, "#f1f5f9");
+      hairGrad.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = hairGrad;
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, headY - 3, 16, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.lineTo(14, headY + 40);
+      ctx.lineTo(-19, headY + 45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Side hair lock framing face
+      ctx.beginPath();
+      ctx.moveTo(-2, headY - 15);
+      ctx.quadraticCurveTo(3, headY + 4, -3, headY + 24);
+      ctx.quadraticCurveTo(-9, headY + 8, -9, headY - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Crimson Sleeve & Hand
+      ctx.save();
+      ctx.translate(2, -95 + breathe);
+      ctx.rotate(hugging ? -0.45 : worried ? 0.55 : 0.25);
+      ctx.fillStyle = "#b91c1c";
+      ctx.strokeStyle = "#fca5a5";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(-4, -4.5, 24, 9.5, 4.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // 3. THE GIANT SAMURAI SKELETON: Ancient battle-worn samurai armor (Kabuto helmet with gold crescent maedate,
+    // layered crimson & weathered iron do-maru chestplate, sode shoulder plates, kusazuri tassets)
+    // and wielding a COLOSSAL ANCIENT KATANA!
+    function drawGiantSkeleton(x, y, scale = 1, opts = {}) {
+      const {
+        time = 0,
+        chained = true,
+        allied = false,
+        splitProgress = 0,
+        katanaSwing = 0,
+        guardKatana = false,
+        lungeOffset = 0,
+        takingBeam = false
+      } = opts;
+
+      ctx.save();
+      ctx.translate(x + lungeOffset, y);
+      ctx.scale(scale, scale);
+
+      const hover = Math.sin(time * 2.5) * 4;
+      const armorTrim = allied ? "#38bdf8" : "#eab308";
+
+      // Ground contact shadow
+      const shGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 96);
+      shGrad.addColorStop(0, "rgba(0,0,0,0.68)");
+      shGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 96, 21, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- LOWER HALF (Bone Legs, Samurai Suneate Greaves & Kusazuri Armored Tassets) ---
+      ctx.save();
+      const boneGrad = ctx.createLinearGradient(-50, -140, 50, 0);
+      boneGrad.addColorStop(0, "#f8fafc");
+      boneGrad.addColorStop(0.55, "#cbd5e1");
+      boneGrad.addColorStop(1, "#64748b");
+      ctx.fillStyle = boneGrad;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-44, -118, 24, 118, 8);
+      ctx.roundRect(20, -118, 24, 118, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ancient Iron Samurai Shin Guards (Suneate)
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = armorTrim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-47, -76, 30, 54, 5);
+      ctx.roundRect(17, -76, 30, 54, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Layered Samurai Tassets (Kusazuri) hanging from waist
+      const tassetGrad = ctx.createLinearGradient(0, -144, 0, -92);
+      tassetGrad.addColorStop(0, "#7f1d1d");
+      tassetGrad.addColorStop(0.5, "#1e293b");
+      tassetGrad.addColorStop(1, "#450a0a");
+      [-48, -14, 20].forEach(tx => {
+        ctx.fillStyle = tassetGrad;
+        ctx.strokeStyle = armorTrim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(tx, -138, 28, 44, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Horizontal armor lacing lines
+        ctx.beginPath();
+        ctx.moveTo(tx + 3, -124);
+        ctx.lineTo(tx + 25, -124);
+        ctx.moveTo(tx + 3, -110);
+        ctx.lineTo(tx + 25, -110);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // --- UPPER HALF (Ancient Samurai Chestplate, Sode Pauldrons, Kabuto Helmet & Colossal Katana) ---
+      ctx.save();
+      if (splitProgress > 0) {
+        ctx.translate(splitProgress * 76, splitProgress * 50);
+        ctx.rotate(splitProgress * 0.38);
+        ctx.globalAlpha = Math.max(0, 1 - splitProgress * 0.72);
+      }
+
+      // Spine & Weathered Crimson-and-Iron Samurai Cuirass (Do-Maru)
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(-13, -258 + hover, 26, 122);
+
+      const armorGrad = ctx.createLinearGradient(-64, -250 + hover, 64, -145 + hover);
+      armorGrad.addColorStop(0, "#1e293b");
+      armorGrad.addColorStop(0.35, "#7f1d1d");
+      armorGrad.addColorStop(0.7, "#0f172a");
+      armorGrad.addColorStop(1, "#450a0a");
+      ctx.fillStyle = armorGrad;
+      ctx.strokeStyle = armorTrim;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-56, -248 + hover);
+      ctx.lineTo(56, -248 + hover);
+      ctx.lineTo(48, -142 + hover);
+      ctx.lineTo(-48, -142 + hover);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Layered Horizontal Samurai Armor Plates & Battle Scars
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 2;
+      for (let py = -226; py <= -162; py += 21) {
+        ctx.beginPath();
+        ctx.moveTo(-51, py + hover);
+        ctx.lineTo(51, py + hover);
+        ctx.stroke();
+      }
+      // Ancient Sword Slash Scar across chestplate
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-34, -234 + hover);
+      ctx.lineTo(28, -172 + hover);
+      ctx.stroke();
+
+      // Glowing Soul Core in center of Samurai Chestplate
+      const coreColor = allied ? "#38bdf8" : "#a855f7";
+      const coreGlow = ctx.createRadialGradient(0, -198 + hover, 2, 0, -198 + hover, 36);
+      coreGlow.addColorStop(0, "#ffffff");
+      coreGlow.addColorStop(0.45, coreColor);
+      coreGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, -198 + hover, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- RIGHT ARM (Back Arm with Layered Sode Shoulder Plate) ---
+      ctx.save();
+      ctx.translate(72, -236 + hover);
+      ctx.rotate(katanaSwing > 0 ? -0.35 : 0.15);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-13, 0, 26, 126, 9);
+      ctx.fill();
+      ctx.stroke();
+      drawSamuraiSode(0, -4, 1, armorTrim);
+      ctx.restore();
+
+      // --- LEFT ARM (Main Sword Arm wielding the COLOSSAL ANCIENT KATANA!) ---
+      ctx.save();
+      ctx.translate(-72, -236 + hover);
+      if (guardKatana) {
+        ctx.rotate(0.55);
+      } else if (katanaSwing > 0) {
+        // Overhead raise to downward smash!
+        ctx.rotate(1.35 - katanaSwing * 2.15);
+      } else {
+        ctx.rotate(0.32 + Math.sin(time * 2.6) * 0.05);
+      }
+
+      // Skeletal Forearm & Armored Kote Gauntlet
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-13, 0, 26, 128, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = armorTrim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-14, 68, 28, 48, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Layered Samurai Sode Shoulder Armor
+      drawSamuraiSode(0, -4, -1, armorTrim);
+
+      // --- COLOSSAL ANCIENT KATANA (Held at hand y = 118) ---
+      ctx.save();
+      ctx.translate(0, 116);
+      ctx.rotate(guardKatana ? -0.95 : -0.38);
+
+      // Tsuka (Long Two-Handed Katana Hilt with Diamond Wrap)
+      ctx.fillStyle = "#1e1b4b";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-34, -6, 52, 12);
+      ctx.strokeRect(-34, -6, 52, 12);
+
+      // Ornate Gold Tsuba (Round Katana Handguard)
+      ctx.fillStyle = "#eab308";
+      ctx.strokeStyle = "#713f12";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(20, 0, 6, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Giant Curved Steel Katana Blade (255px long!)
+      const katanaGrad = ctx.createLinearGradient(24, 0, -245, -45);
+      katanaGrad.addColorStop(0, "#f8fafc");
+      katanaGrad.addColorStop(0.5, "#cbd5e1");
+      katanaGrad.addColorStop(0.85, "#94a3b8");
+      katanaGrad.addColorStop(1, "#ffffff");
+      ctx.fillStyle = katanaGrad;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(24, -8);
+      ctx.quadraticCurveTo(-110, -16, -248, -46); // Curved spine
+      ctx.lineTo(-228, -22);                      // Kissaki (chisel tip)
+      ctx.quadraticCurveTo(-105, 4, 24, 8);       // Razor hamon edge
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Hamon temper line & battle nicks on giant katana
+      ctx.strokeStyle = allied ? "#38bdf8" : "#c084fc";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(20, 2);
+      ctx.quadraticCurveTo(-105, -2, -224, -24);
+      ctx.stroke();
+
+      // Katana Motion Slash Trail
+      if (katanaSwing > 0.2) {
+        ctx.save();
+        ctx.globalAlpha = Math.sin(katanaSwing * Math.PI) * 0.7;
+        ctx.strokeStyle = allied ? "#38bdf8" : "#a855f7";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(20, 0, 225, Math.PI - 0.5, Math.PI + 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore(); // End Katana
+      ctx.restore(); // End Left Arm
+
+      // --- GIANT SKULL & ANCIENT SAMURAI KABUTO HELMET ---
+      const skullY = -288 + hover;
+
+      // Cranium & Jaw
+      const skullGrad = ctx.createRadialGradient(-8, skullY - 10, 6, 0, skullY, 40);
+      skullGrad.addColorStop(0, "#ffffff");
+      skullGrad.addColorStop(0.7, "#e2e8f0");
+      skullGrad.addColorStop(1, "#94a3b8");
+      ctx.fillStyle = skullGrad;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, skullY, 37, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-23, skullY + 16, 46, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Skull Teeth
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2.2;
+      for (let tx = -14; tx <= 14; tx += 7) {
+        ctx.beginPath();
+        ctx.moveTo(tx, skullY + 22);
+        ctx.lineTo(tx, skullY + 35);
+        ctx.stroke();
+      }
+
+      // Glowing Eye Sockets
+      const eyeColor = allied ? "#38bdf8" : "#c084fc";
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-14, skullY - 2, 10, 0, Math.PI * 2);
+      ctx.arc(14, skullY - 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = eyeColor;
+      ctx.beginPath();
+      ctx.arc(-14, skullY - 2, 5, 0, Math.PI * 2);
+      ctx.arc(14, skullY - 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ancient Samurai Kabuto Helmet Bowl & Neck Guard (Shikoro)
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = armorTrim;
+      ctx.lineWidth = 2.6;
+      // Shikoro flared neck plates
+      ctx.beginPath();
+      ctx.moveTo(-36, skullY - 10);
+      ctx.lineTo(-52, skullY + 20);
+      ctx.lineTo(52, skullY + 20);
+      ctx.lineTo(36, skullY - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kabuto Dome
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(0, skullY - 12, 41, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Giant Gold Crescent Horns (Kuwagata Maedate)
+      ctx.fillStyle = "#eab308";
+      ctx.strokeStyle = "#713f12";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, skullY - 28);
+      ctx.quadraticCurveTo(-48, skullY - 38, -42, skullY - 82);
+      ctx.quadraticCurveTo(-28, skullY - 46, 0, skullY - 40);
+      ctx.quadraticCurveTo(28, skullY - 46, 42, skullY - 82);
+      ctx.quadraticCurveTo(48, skullY - 38, 0, skullY - 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Violet Soul Link Chains
+      if (chained) {
+        ctx.strokeStyle = "#a855f7";
+        ctx.lineWidth = 4.5;
+        ctx.setLineDash([12, 6]);
+        ctx.beginPath();
+        ctx.moveTo(-104, -268);
+        ctx.quadraticCurveTo(0, -180, 104, -248);
+        ctx.moveTo(-90, -145);
+        ctx.lineTo(94, -212);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+
+      // Horizontal Wind Blade Cut Flash
+      if (splitProgress > 0 && splitProgress < 0.85) {
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 7 * (1 - splitProgress);
+        ctx.beginPath();
+        ctx.moveTo(-155, -142);
+        ctx.lineTo(155, -142);
+        ctx.stroke();
+      }
+
+      if (takingBeam) {
+        ctx.fillStyle = "rgba(168, 85, 247, 0.55)";
+        ctx.beginPath();
+        ctx.arc(0, -245, 86, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawSamuraiSode(x, y, side, trimColor) {
+      ctx.save();
+      ctx.translate(x, y);
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#7f1d1d" : "#1e293b";
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(side === -1 ? -26 : -10, i * 12, 36, 13, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 4. LORD REGENT: Royal black & violet attire, long straight white hair,
+    // and DUAL-WIELDING TWO BLACK SHADOW DAGGERS!
+    function drawLordRegent(x, y, scale = 1, opts = {}) {
+      const {
+        facing = -1,
+        time = 0,
+        splitProgress = 0,
+        casting = false,
+        daggerFlurry = 0,
+        dashing = false
+      } = opts;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale * facing, scale);
+
+      const hover = Math.sin(time * 3.2) * 2.5;
+      const bodyLean = dashing ? 0.32 : daggerFlurry > 0 ? 0.16 : 0;
+
+      // Shadow aura on ground
+      const shGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+      shGrad.addColorStop(0, "rgba(107, 33, 168, 0.78)");
+      shGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 46, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lower Black & Deep Violet Robes
+      const lowerGrad = ctx.createLinearGradient(0, -64, 0, 0);
+      lowerGrad.addColorStop(0, "#2e1065");
+      lowerGrad.addColorStop(0.5, "#09090b");
+      lowerGrad.addColorStop(1, "#4c1d95");
+      ctx.fillStyle = lowerGrad;
+      ctx.strokeStyle = "#9333ea";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-20, -64);
+      ctx.lineTo(20, -64);
+      ctx.lineTo(29, 0);
+      ctx.lineTo(-29, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#7e22ce";
+      ctx.beginPath();
+      ctx.moveTo(-5.5, -64);
+      ctx.lineTo(5.5, -64);
+      ctx.lineTo(9.5, 0);
+      ctx.lineTo(-9.5, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Upper Half (splits horizontally when cut by Astra's Wind Blade!)
+      ctx.save();
+      if (splitProgress > 0) {
+        ctx.translate(-splitProgress * 38, splitProgress * 26);
+        ctx.rotate(-splitProgress * 0.34);
+        ctx.globalAlpha = Math.max(0, 1 - splitProgress * 0.78);
+      }
+      ctx.rotate(bodyLean);
+
+      // --- BACK ARM & FIRST BLACK SHADOW DAGGER ---
+      ctx.save();
+      ctx.translate(10, -104 + hover);
+      const backDaggerRot = daggerFlurry > 0 ? -0.95 + Math.cos(time * 26) * 0.85 : -0.35;
+      ctx.rotate(backDaggerRot);
+      ctx.fillStyle = "#09090b";
+      ctx.strokeStyle = "#7e22ce";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(0, -4, 26, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+      drawBlackShadowDagger(24, 0, time);
+      ctx.restore();
+
+      // Black & Royal Violet High-Collar Coat
+      const coatGrad = ctx.createLinearGradient(-20, -122, 20, -60);
+      coatGrad.addColorStop(0, "#3b0764");
+      coatGrad.addColorStop(0.5, "#09090b");
+      coatGrad.addColorStop(1, "#2e1065");
+      ctx.fillStyle = coatGrad;
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-20, -118 + hover, 40, 56, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Violet High Collar & Lapels
+      ctx.fillStyle = "#6b21a8";
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -125 + hover);
+      ctx.lineTo(0, -104 + hover);
+      ctx.lineTo(22, -125 + hover);
+      ctx.lineTo(19, -108 + hover);
+      ctx.lineTo(0, -90 + hover);
+      ctx.lineTo(-19, -108 + hover);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Menacing Anime Face
+      const headY = -135 + hover;
+      drawAnimeFace(headY, {
+        eyeColor: "#9333ea",
+        eyeHighlight: "#f3e8ff",
+        browType: "menacing",
+        mouthType: "smirk",
+        injured: false
+      });
+
+      // Long Straight Waist-Length White Hair
+      const whiteHairGrad = ctx.createLinearGradient(0, headY - 18, 0, headY + 62);
+      whiteHairGrad.addColorStop(0, "#ffffff");
+      whiteHairGrad.addColorStop(0.7, "#f1f5f9");
+      whiteHairGrad.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = whiteHairGrad;
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-16, headY - 6);
+      ctx.quadraticCurveTo(0, headY - 21, 16, headY - 6);
+      ctx.lineTo(14, headY + 58);
+      ctx.lineTo(-20, headY + 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // --- FRONT ARM & SECOND BLACK SHADOW DAGGER (or Shadow Blast Orb) ---
+      ctx.save();
+      ctx.translate(4, -100 + hover);
+      const frontDaggerRot = casting ? -0.15 : daggerFlurry > 0 ? -0.35 + Math.sin(time * 28) * 0.95 : 0.25;
+      ctx.rotate(frontDaggerRot);
+      ctx.fillStyle = "#09090b";
+      ctx.strokeStyle = "#9333ea";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(0, -4.5, 28, 9, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Second Black Shadow Dagger
+      drawBlackShadowDagger(26, 0, time + 1.5);
+
+      if (casting) {
+        const orbGlow = ctx.createRadialGradient(44, 0, 2, 44, 0, 28);
+        orbGlow.addColorStop(0, "#f3e8ff");
+        orbGlow.addColorStop(0.45, "#a855f7");
+        orbGlow.addColorStop(1, "rgba(88, 28, 135, 0)");
+        ctx.fillStyle = orbGlow;
+        ctx.beginPath();
+        ctx.arc(44, 0, 28 + Math.sin(time * 22) * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Jagged Obsidian-Black Shadow Dagger wreathed in Violet Flame
+    function drawBlackShadowDagger(x, y, time) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Violet Shadow Aura around Dagger
+      ctx.fillStyle = "rgba(168, 85, 247, 0.38)";
+      ctx.beginPath();
+      ctx.ellipse(26, 0, 30, 10 + Math.sin(time * 20) * 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dagger Crossguard & Pommel
+      ctx.fillStyle = "#581c87";
+      ctx.fillRect(0, -9, 5, 18);
+
+      // Jagged Obsidian-Black Shadow Blade
+      ctx.fillStyle = "#09090b";
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(5, -5);
+      ctx.lineTo(24, -7);
+      ctx.lineTo(20, -3);
+      ctx.lineTo(54, 0);
+      ctx.lineTo(20, 3);
+      ctx.lineTo(24, 7);
+      ctx.lineTo(5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       5. DETAILED MULTI-LAYERED ENVIRONMENTS
+       ========================================================================= */
+    function drawVillageBackground(time, burning = false) {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      if (burning) {
+        sky.addColorStop(0, "#140505");
+        sky.addColorStop(0.5, "#6b1414");
+        sky.addColorStop(1, "#ea580c");
+      } else {
+        sky.addColorStop(0, "#0f296e");
+        sky.addColorStop(0.5, "#2563eb");
+        sky.addColorStop(1, "#bae6fd");
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      if (!burning) {
+        const sun = ctx.createRadialGradient(260, 150, 10, 260, 150, 145);
+        sun.addColorStop(0, "rgba(255, 251, 235, 0.92)");
+        sun.addColorStop(0.4, "rgba(253, 224, 71, 0.25)");
+        sun.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = sun;
+        ctx.beginPath();
+        ctx.arc(260, 150, 145, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = burning ? "#260e0e" : "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(0, 520);
+      ctx.lineTo(220, 270);
+      ctx.lineTo(480, 470);
+      ctx.lineTo(820, 240);
+      ctx.lineTo(1120, 460);
+      ctx.lineTo(1280, 320);
+      ctx.lineTo(1280, 720);
+      ctx.lineTo(0, 720);
+      ctx.closePath();
+      ctx.fill();
+
+      const houses = [130, 330, 860, 1065];
+      houses.forEach((hx, idx) => {
+        ctx.fillStyle = burning ? "#1c1917" : "#334155";
+        ctx.fillRect(hx, 435, 115, 100);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(hx, 435, 115, 100);
+
+        ctx.fillStyle = burning ? "#f97316" : "#fde047";
+        ctx.fillRect(hx + 44, 465, 26, 26);
+
+        ctx.fillStyle = burning ? "#450a0a" : "#7c2d12";
+        ctx.beginPath();
+        ctx.moveTo(hx - 14, 435);
+        ctx.lineTo(hx + 57.5, 378);
+        ctx.lineTo(hx + 129, 435);
+        ctx.closePath();
+        ctx.fill();
+
+        if (burning) {
+          const flicker = Math.sin(time * 14 + idx) * 14;
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.arc(hx + 48, 398 - flicker * 0.4, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(hx + 52, 405 - flicker * 0.3, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      ctx.fillStyle = burning ? "#1c1917" : "#365314";
+      ctx.fillRect(0, 530, W, 190);
+      ctx.fillStyle = burning ? "#292524" : "#78716c";
+      ctx.beginPath();
+      ctx.moveTo(0, 580);
+      ctx.quadraticCurveTo(640, 548, 1280, 600);
+      ctx.lineTo(1280, 720);
+      ctx.lineTo(0, 720);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawMagicForestBackground(time, lotusPresent = true) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#09041c");
+      bg.addColorStop(0.5, "#1e1b4b");
+      bg.addColorStop(1, "#172554");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const moonGlow = ctx.createRadialGradient(960, 155, 20, 960, 155, 130);
+      moonGlow.addColorStop(0, "rgba(237, 233, 254, 0.95)");
+      moonGlow.addColorStop(0.45, "rgba(167, 139, 250, 0.25)");
+      moonGlow.addColorStop(1, "rgba(167, 139, 250, 0)");
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(960, 155, 130, 0, Math.PI * 2);
+      ctx.fill();
+
+      const treeX = [85, 285, 535, 815, 1095];
+      treeX.forEach((tx, idx) => {
+        ctx.fillStyle = "#070414";
+        ctx.fillRect(tx - 20, 110, 40, 460);
+
+        const glowColor = idx % 2 === 0 ? "rgba(147, 51, 234, 0.38)" : "rgba(56, 189, 248, 0.34)";
+        ctx.fillStyle = glowColor;
+        ctx.beginPath();
+        ctx.arc(tx, 155, 132 + Math.sin(time * 2 + idx) * 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#090e24";
+      ctx.fillRect(0, 550, W, 170);
+
+      if (lotusPresent) {
+        const lx = 840;
+        const ly = 544 + Math.sin(time * 3) * 4;
+        const aura = ctx.createRadialGradient(lx, ly, 4, lx, ly, 72);
+        aura.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+        aura.addColorStop(0.5, "rgba(125, 211, 252, 0.4)");
+        aura.addColorStop(1, "rgba(125, 211, 252, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 72, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 1.6;
+        for (let a = -2; a <= 2; a++) {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(a * 0.34);
+          ctx.beginPath();
+          ctx.ellipse(0, -15, 7.5, 19, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawStoneGateBackground(time, gateOpenProgress = 0, lotusInserted = false) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#090718");
+      bg.addColorStop(1, "#1e1b38");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#141422";
+      ctx.fillRect(0, 560, W, 160);
+
+      const gx = 770;
+      const gy = 125;
+      const gw = 350;
+      const gh = 440;
+
+      if (gateOpenProgress > 0) {
+        const pGrad = ctx.createRadialGradient(gx + gw / 2, gy + gh / 2, 10, gx + gw / 2, gy + gh / 2, 230);
+        pGrad.addColorStop(0, "#f0f9ff");
+        pGrad.addColorStop(0.5, "#38bdf8");
+        pGrad.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(gx + 32, gy + 32, gw - 64, gh - 32);
+      }
+
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 4;
+      ctx.fillRect(gx, gy, 38, gh);
+      ctx.fillRect(gx + gw - 38, gy, 38, gh);
+      ctx.fillRect(gx - 20, gy - 30, gw + 40, 50);
+
+      const slide = gateOpenProgress * 130;
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.fillRect(gx + 38 - slide, gy + 20, (gw - 76) / 2, gh - 20);
+      ctx.strokeRect(gx + 38 - slide, gy + 20, (gw - 76) / 2, gh - 20);
+      ctx.fillRect(gx + gw / 2 + slide, gy + 20, (gw - 76) / 2, gh - 20);
+      ctx.strokeRect(gx + gw / 2 + slide, gy + 20, (gw - 76) / 2, gh - 20);
+
+      ctx.strokeStyle = `rgba(192, 132, 252, ${0.6 + Math.sin(time * 6) * 0.3})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(gx + gw / 2 - slide, gy + 115);
+      ctx.lineTo(gx + gw / 2 - 38 - slide, gy + 185);
+      ctx.lineTo(gx + gw / 2 + 30 + slide, gy + 255);
+      ctx.stroke();
+
+      const slotX = gx + 19;
+      const slotY = gy + 272;
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(slotX, slotY, 23, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = lotusInserted ? "#ffffff" : "rgba(125, 211, 252, 0.35)";
+      for (let a = -1; a <= 1; a++) {
+        ctx.save();
+        ctx.translate(slotX, slotY + 4);
+        ctx.rotate(a * 0.42);
+        ctx.beginPath();
+        ctx.ellipse(0, -8, 4.5, 11.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawChamberBackground(time, soulBroken = false) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#070510");
+      bg.addColorStop(1, "#161029");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      [115, 415, 865, 1145].forEach(px => {
+        ctx.fillStyle = "#1c182e";
+        ctx.fillRect(px, 50, 48, 520);
+        ctx.strokeStyle = soulBroken ? "rgba(56, 189, 248, 0.35)" : "rgba(168, 85, 247, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 24, 90);
+        ctx.lineTo(px + 24, 520);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#0e0b18";
+      ctx.fillRect(0, 560, W, 160);
+
+      ctx.strokeStyle = soulBroken ? "rgba(56, 189, 248, 0.28)" : "rgba(168, 85, 247, 0.28)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(640, 320, 220 + Math.sin(time * 2) * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    /* =========================================================================
+       6. EXTENDED SWORD-FIGHTING CHOREOGRAPHY & BRANCHING STORY ENGINE (~4m 20s)
+       ========================================================================= */
+    const subtitleBox = document.getElementById("subtitle-box");
+    const speakerLabel = document.getElementById("speaker-label");
+    const dialogueText = document.getElementById("dialogue-text");
+    const choiceOverlay = document.getElementById("choice-overlay");
+    const choicePrompt = document.getElementById("choice-prompt");
+    const choiceCards = document.getElementById("choice-cards");
+    const sceneIndicator = document.getElementById("scene-indicator");
+    const timerDisplay = document.getElementById("timer-display");
+    const titleOverlay = document.getElementById("title-overlay");
+    const endingOverlay = document.getElementById("ending-overlay");
+
+    let state = {
+      mode: "title",
+      sceneId: "scene1",
+      sceneTime: 0,
+      totalMovieTime: 0,
+      fadeAlpha: 0,
+      shakeIntensity: 0,
+      hitFlash: 0,
+      triggeredCues: {},
+      choice1Result: "gentle",
+      choice2Result: "ask",
+      endingType: "hero"
+    };
+
+    function triggerOnce(cueId, fn) {
+      if (!state.triggeredCues[cueId]) {
+        state.triggeredCues[cueId] = true;
+        fn();
+      }
+    }
+
+    const SCENES = {
+      scene1: {
+        title: "SCENE 1: DUTY AND VENGEANCE",
+        mood: "calm",
+        duration: 32,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "Years ago, Astra Leshi's father gave his life sealing a Giant Samurai Skeleton behind the Ancient Stone Gate." },
+          { t: 8, speaker: "NARRATOR", text: "Now, the seal is fracturing. Wearing his white cloak over his black soldier suit, Astra prepares to depart." },
+          { t: 16, speaker: "LADY LESHI (MOM)", text: "Astra, please be careful... I am so worried for you. Your father fought to protect us—do not let anger cloud your heart." },
+          { t: 24, speaker: "ASTRA LESHI", text: "I swear on the Curved Blade of the Winds, Mother. I will finish Father's duty and avenge him!" }
+        ],
+        onEnd: () => transitionTo("scene2")
+      },
+      scene2: {
+        title: "SCENE 2: THE ENCHANTED FOREST",
+        mood: "mystic",
+        duration: 30,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "Astra ventures deep into the bioluminescent purple and blue magical forest where the key to the gate blooms." },
+          { t: 8.5, speaker: "ASTRA LESHI", text: "There it is... the luminous White Lotus. Only its pure essence can unlock the Ancient Stone Gate." },
+          { t: 16.5, speaker: "NARRATOR", text: "Dark forest thorns curl protectively around the glowing flower as the wind stirs through the trees." },
+          { t: 23.5, speaker: "ASTRA LESHI", text: "Time is running out before the seal breaks. How should I claim the White Lotus?" }
+        ],
+        onEnd: () => {
+          presentChoice(
+            "How does Astra retrieve the White Lotus?",
+            [
+              {
+                tag: "CHOICE 1A • DISCIPLINE",
+                title: "Channel a Gentle Wind Gust",
+                desc: "Use controlled wind magic to lift the White Lotus cleanly from the thorns.",
+                action: () => {
+                  state.choice1Result = "gentle";
+                  sound.playSFX("lotusChime");
+                  transitionTo("scene3");
+                }
+              },
+              {
+                tag: "CHOICE 1B • IMPATIENCE",
+                title: "Dash Through the Thorns by Force",
+                desc: "Rush forward with raw speed and snatch the lotus before the shadows close in.",
+                action: () => {
+                  state.choice1Result = "force";
+                  sound.playSFX("windSlash");
+                  transitionTo("scene3");
+                }
+              }
+            ]
+          );
+        }
+      },
+      scene3: {
+        title: "SCENE 3: THE ANCIENT STONE GATE",
+        mood: "mystic",
+        duration: 30,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "At the edge of the twilight canyon stands the towering Stone Gate, glowing purple cracks spidering across its seal." },
+          { t: 8, speaker: "ASTRA LESHI", text: () => state.choice1Result === "gentle"
+              ? "The White Lotus is completely intact. Now, let's open the path."
+              : "A few scratches from the thorns won't stop me. The lotus still shines bright!" },
+          { t: 16, speaker: "NARRATOR", text: "Astra places the White Lotus into the carved lotus recess. Ancient gears thunder as the massive doors part." },
+          { t: 23.5, speaker: "ASTRA LESHI", text: "I'm coming, Father. Whatever waits beyond this threshold ends today!" }
+        ],
+        onEnd: () => transitionTo("scene4")
+      },
+      scene4: {
+        title: "SCENE 4: THE GIANT SAMURAI SKELETON",
+        mood: "battle",
+        duration: 30,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "Inside the shadowed chamber towers the Giant Samurai Skeleton—clad in ancient armor, gripping a colossal katana." },
+          { t: 8, speaker: "ASTRA LESHI", text: "You're the samurai who killed my father! Wait... why are glowing violet chains wrapped around your soul?!" },
+          { t: 16, speaker: "GIANT SAMURAI SKELETON", text: "GRRAAAH... LEAVE... BEFORE THE MASTER COMMANDS MY BLADE..." },
+          { t: 23, speaker: "NARRATOR", text: "Fury burns in Astra's blue eyes, yet the Skeleton is fighting against his own chains. What will Astra do?" }
+        ],
+        onEnd: () => {
+          presentChoice(
+            "Confronting the Giant Samurai Skeleton — What does Astra do?",
+            [
+              {
+                tag: "CHOICE 2A • SEEK THE TRUTH",
+                title: "Ask the Skeleton Why He Killed His Father",
+                desc: "Hold back your blade and demand answers about the violet chains controlling him.",
+                action: () => {
+                  state.choice2Result = "ask";
+                  transitionTo("scene5A");
+                }
+              },
+              {
+                tag: "CHOICE 2B • BLIND VENGEANCE",
+                title: "Scream in Rage and Attack Immediately",
+                desc: "Refuse to listen to a monster and engage him in a relentless katana duel.",
+                action: () => {
+                  state.choice2Result = "attack";
+                  transitionTo("scene5B");
+                }
+              }
+            ]
+          );
+        }
+      },
+      scene5A: {
+        title: "SCENE 5A: THE SOUL LINK BROKEN",
+        mood: "battle",
+        duration: 42,
+        beats: [
+          { t: 0, speaker: "ASTRA LESHI", text: "Answer me! Why did you kill my father?! Who is controlling you?!" },
+          { t: 7, speaker: "GIANT SAMURAI SKELETON", text: "LORD REGENT—RULER OF YOUR VILLAGE—BOUND MY SOUL! MY KATANA WAS FORCED TO STRIKE!" },
+          { t: 15, speaker: "NARRATOR", text: "Suddenly, the violet chains flare! The Skeleton's giant katana swings involuntarily—Astra parries the steel in a shower of sparks!" },
+          { t: 23, speaker: "ASTRA LESHI", text: "Hold on! I see the Soul Link core! I'll sever those chains right now!" },
+          { t: 30, speaker: "NARRATOR", text: "With pinpoint wind speed, Astra dashes past the colossal katana and slices the violet Soul Link chains!" },
+          { t: 36, speaker: "LORD REGENT", text: "So you discovered my secret, boy. Let's see if your wind survives my twin shadow daggers!" }
+        ],
+        onEnd: () => transitionTo("scene6A")
+      },
+      scene6A: {
+        title: "SCENE 6A: BLADES OF WIND, STEEL & SHADOW (EXTENDED)",
+        mood: "battle",
+        duration: 58,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "Steel and shadow collide! Astra dashes in with his Curved Blade against Lord Regent's twin black shadow daggers!" },
+          { t: 9, speaker: "LORD REGENT", text: "Too slow! Twin Shadow Dagger Flurry!" },
+          { t: 17, speaker: "GIANT SAMURAI SKELETON", text: "STAND BACK, YOUNG WARRIOR! MY GIANT KATANA WILL BREAK HIS GUARD!" },
+          { t: 25, speaker: "NARRATOR", text: "The Samurai Skeleton brings his colossal katana crashing down, followed by Astra's aerial wind-slash combo!" },
+          { t: 34, speaker: "LORD REGENT", text: "Enough games! Witness absolute darkness—SHADOW BLAST BEAM!" },
+          { t: 40.5, speaker: "GIANT SAMURAI SKELETON", text: "FORGIVE ME FOR YOUR FATHER... LIVE ON, ASTRA LESHI!" },
+          { t: 46.5, speaker: "NARRATOR", text: "The Giant Samurai Skeleton leaps into the beam, taking the blast to the face and sacrificing himself to create an opening!" },
+          { t: 52, speaker: "ASTRA LESHI", text: "THANK YOU, MY FRIEND! NOW FALL—HORIZONTAL WIND BLADE!" }
+        ],
+        onEnd: () => transitionTo("scene7A")
+      },
+      scene7A: {
+        title: "ENDING 1: GRIEF AND REUNION",
+        mood: "calm",
+        duration: 28,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "In the quiet chamber, Astra kneels before the fallen Samurai Helmet, grieving the brave guardian who saved him." },
+          { t: 10, speaker: "ASTRA LESHI", text: "Rest in peace, warrior. My father would be proud of our honor today." },
+          { t: 18, speaker: "NARRATOR", text: "Returning safely to his village, Astra runs into the arms of his relieved mother—their village saved at last." }
+        ],
+        onEnd: () => finishMovie("hero")
+      },
+      scene5B: {
+        title: "SCENE 5B: RELENTLESS KATANA DUEL (EXTENDED)",
+        mood: "battle",
+        duration: 56,
+        beats: [
+          { t: 0, speaker: "ASTRA LESHI", text: "I DON'T CARE ABOUT YOUR EXCUSES! DRAW YOUR KATANA AND DIE!" },
+          { t: 7.5, speaker: "NARRATOR", text: "Blinded by fury, Astra leaps skyward—clashing his Curved Blade of the Winds against the Skeleton's colossal katana!" },
+          { t: 16.5, speaker: "GIANT SAMURAI SKELETON", text: "GRRAAAH! YOUR RAGE BLINDS YOU... I CANNOT HOLD MY BLADE BACK!" },
+          { t: 24.5, speaker: "NARRATOR", text: "Shockwaves rattle the stone pillars as Astra parries a colossal katana slam, sliding back in a storm of sparks!" },
+          { t: 33.5, speaker: "ASTRA LESHI", text: "I won't dodge your next swing—I'll trade my own body to land my finishing strike! WIND BLADE!" },
+          { t: 42, speaker: "NARRATOR", text: "Astra endures a devastating katana impact to unleash a horizontal Wind Blade—slicing the armored samurai cleanly in half!" },
+          { t: 49, speaker: "ASTRA LESHI", text: "Gah... I did it... Father... I'm coming home..." }
+        ],
+        onEnd: () => transitionTo("scene6B")
+      },
+      scene6B: {
+        title: "ENDING 2: ASHES AND SHADOW",
+        mood: "tragic",
+        duration: 36,
+        beats: [
+          { t: 0, speaker: "NARRATOR", text: "Heavily wounded and barely able to stand, Astra limps back to his village expecting his mother's praise..." },
+          { t: 9, speaker: "ASTRA LESHI", text: "No... the village is in flames! Mother?! MOTHER!" },
+          { t: 17, speaker: "LORD REGENT", text: "You destroyed my puppet, boy—so I destroyed everything you loved. Farewell." },
+          { t: 24, speaker: "NARRATOR", text: "Before Astra can react, Lord Regent vanishes in a blur, twin black shadow daggers gleaming behind him—SHADOW DESTRUCTIVE BEAM!" },
+          { t: 30, speaker: "NARRATOR", text: "Silence falls over the burning village as Astra collapses beside his mother." }
+        ],
+        onEnd: () => finishMovie("tragic")
+      }
+    };
+
+    function transitionTo(nextSceneId) {
+      state.sceneId = nextSceneId;
+      state.sceneTime = 0;
+      state.fadeAlpha = 1;
+      state.triggeredCues = {};
+      particles.length = 0;
+      shockwaves.length = 0;
+      const sc = SCENES[nextSceneId];
+      sceneIndicator.textContent = sc.title;
+      sound.setMood(sc.mood);
+    }
+
+    function presentChoice(promptText, options) {
+      state.mode = "choice";
+      subtitleBox.classList.remove("visible");
+      choicePrompt.textContent = promptText;
+      choiceCards.innerHTML = "";
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.innerHTML = `
+          <div class="choice-tag">${opt.tag}</div>
+          <div class="choice-title">${opt.title}</div>
+          <div class="choice-desc">${opt.desc}</div>
+        `;
+        btn.onclick = () => {
+          choiceOverlay.classList.remove("active");
+          state.mode = "playing";
+          opt.action();
+        };
+        choiceCards.appendChild(btn);
+      });
+      choiceOverlay.classList.add("active");
+    }
+
+    function finishMovie(endingType) {
+      state.mode = "ending";
+      state.endingType = endingType;
+      subtitleBox.classList.remove("visible");
+      const badge = document.getElementById("ending-badge");
+      const title = document.getElementById("ending-title");
+      if (endingType === "hero") {
+        badge.textContent = "TRUE ENDING (1 OF 2) • HONOR & TRUTH";
+        badge.style.color = "#38bdf8";
+        title.textContent = "THE WIND THAT PROTECTS";
+      } else {
+        badge.textContent = "TRAGIC ENDING (2 OF 2) • BLIND REVENGE";
+        badge.style.color = "#f87171";
+        title.textContent = "CONSUMED BY SHADOWS";
+      }
+      endingOverlay.style.display = "flex";
+      const credits = document.getElementById("credits-scroll");
+      credits.style.transition = "none";
+      credits.style.top = "100%";
+      requestAnimationFrame(() => {
+        credits.style.transition = "top 24s linear";
+        credits.style.top = "-140%";
+      });
+    }
+
+    /* =========================================================================
+       7. SCENE CHOREOGRAPHY & MULTI-CLASH SWORD-FIGHTING ANIMATIONS
+       ========================================================================= */
+    function renderCurrentScene(dt) {
+      const t = state.sceneTime;
+      const scId = state.sceneId;
+
+      ctx.save();
+
+      if (state.shakeIntensity > 0.1) {
+        const sx = (Math.random() - 0.5) * state.shakeIntensity;
+        const sy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(sx, sy);
+        state.shakeIntensity *= Math.pow(0.08, dt);
+      }
+
+      if (Math.random() < 0.35) {
+        spawnParticle(
+          W + 20,
+          Math.random() * H * 0.85,
+          -240 - Math.random() * 180,
+          (Math.random() - 0.5) * 30,
+          1.8,
+          "rgba(186, 230, 253, 0.38)",
+          2.6,
+          "wind"
+        );
+      }
+
+      if (state.mode === "title") {
+        const nowSec = performance.now() * 0.001;
+        drawMagicForestBackground(nowSec, true);
+        drawAstra(330, 575, 1.5, { facing: 1, time: nowSec, windAura: true });
+        updateAndDrawParticles(dt);
+        ctx.restore();
+        return;
+      }
+
+      let camZoom = 1.0;
+      let camX = 0;
+      let camY = 0;
+
+      if (scId === "scene1") {
+        camZoom = 1.0 + Math.min(0.14, t * 0.005);
+        camX = t > 24.5 ? -(t - 24.5) * 28 : 0;
+        applyCamera(camZoom, camX, camY);
+
+        drawVillageBackground(t, false);
+        drawMom(460, 568, 1.18, { facing: 1, time: t, worried: true });
+        const walkOut = t > 24.5 ? (t - 24.5) * 68 : 0;
+        drawAstra(590 + walkOut, 568, 1.18, {
+          facing: 1,
+          time: t,
+          walking: t > 24.5,
+          windAura: t > 23
+        });
+
+      } else if (scId === "scene2") {
+        camZoom = 1.04 + Math.sin(t * 0.2) * 0.03;
+        camX = -Math.min(140, t * 5.5);
+        applyCamera(camZoom, camX, camY);
+
+        const lotusPicked = state.mode === "choice";
+        drawMagicForestBackground(t, !lotusPicked);
+        if (Math.random() < 0.32) {
+          spawnParticle(Math.random() * W, 550, (Math.random() - 0.5) * 22, -48 - Math.random() * 40, 2.5, "#c084fc", 3.5);
+        }
+        const astraX = Math.min(720, 260 + t * 23);
+        drawAstra(astraX, 568, 1.18, {
+          facing: 1,
+          time: t,
+          walking: astraX < 720,
+          windAura: t > 17
+        });
+
+      } else if (scId === "scene3") {
+        if (t >= 15.8) {
+          triggerOnce("gateOpen", () => {
+            sound.playSFX("gateRumble");
+            state.shakeIntensity = 12;
+          });
+        }
+        const openProg = t > 16 ? Math.min(1, (t - 16) / 7.5) : 0;
+        camZoom = 1.0 + openProg * 0.16;
+        camX = -openProg * 90;
+        applyCamera(camZoom, camX, camY);
+
+        drawStoneGateBackground(t, openProg, t > 14);
+        const walkIn = t > 24 ? (t - 24) * 72 : 0;
+        drawAstra(640 + walkIn, 568, 1.15, {
+          facing: 1,
+          time: t,
+          walking: t > 24,
+          windAura: openProg > 0.2
+        });
+
+      } else if (scId === "scene4") {
+        camZoom = 1.0 + Math.min(0.12, t * 0.004);
+        applyCamera(camZoom, 0, 0);
+
+        drawChamberBackground(t, false);
+        drawAstra(340, 568, 1.18, { facing: 1, time: t, windAura: true });
+        drawGiantSkeleton(880, 568, 1.15, { time: t, chained: true });
+
+      } else if (scId === "scene5A") {
+        // Involuntary Katana Parry at 16.5s, then Precision Dash & Soul Link Sever at 30.5s
+        if (t >= 16.5) {
+          triggerOnce("parry5A", () => {
+            sound.playSFX("swordClash");
+            state.hitFlash = 0.65;
+            state.shakeIntensity = 12;
+            spawnSparks(650, 440, 32, "#c084fc");
+          });
+        }
+        if (t >= 30.8) {
+          triggerOnce("severChains", () => {
+            sound.playSFX("windSlash");
+            state.hitFlash = 0.85;
+            state.shakeIntensity = 11;
+            spawnSparks(820, 360, 36, "#38bdf8");
+          });
+        }
+
+        const chainsCut = t > 31;
+        camZoom = chainsCut ? 1.12 : (t > 15 && t < 20) ? 1.16 : 1.05;
+        applyCamera(camZoom, chainsCut ? -40 : 0, 0);
+
+        drawChamberBackground(t, chainsCut);
+
+        const isDashing = t > 29 && t < 33;
+        const dashX = isDashing ? Math.sin(((t - 29) / 4) * Math.PI) * 340 : 0;
+        const parryPose = t > 15.5 && t < 18.5;
+
+        drawAstra(340 + dashX + (parryPose ? 170 : 0), 568, 1.18, {
+          facing: 1,
+          time: t,
+          windAura: true,
+          guardPose: parryPose,
+          dashing: isDashing,
+          attackSwing: t > 30 && t < 32 ? (t - 30) / 2 : 0
+        });
+
+        drawGiantSkeleton(820, 568, 1.12, {
+          time: t,
+          chained: !chainsCut,
+          allied: chainsCut,
+          katanaSwing: t > 15 && t < 18 ? (t - 15) / 3 : 0
+        });
+
+        if (t > 35.5) {
+          drawLordRegent(1090, 568, 1.18, { facing: -1, time: t, daggerFlurry: 1 });
+        }
+
+      } else if (scId === "scene6A") {
+        // Extended 58s Sword/Katana/Twin-Dagger Battle!
+        if (t >= 4.2) triggerOnce("regentClash1", () => { sound.playSFX("swordClash"); state.shakeIntensity = 11; state.hitFlash = 0.6; spawnSparks(880, 450, 30, "#c084fc"); });
+        if (t >= 7.2) triggerOnce("regentClash2", () => { sound.playSFX("swordClash"); state.shakeIntensity = 12; state.hitFlash = 0.65; spawnSparks(880, 440, 32, "#38bdf8"); });
+        if (t >= 11.5) triggerOnce("daggerFlurrySFX", () => { sound.playSFX("daggerSlash"); state.shakeIntensity = 10; spawnSparks(650, 440, 28, "#a855f7"); });
+        if (t >= 14.0) triggerOnce("daggerFlurrySFX2", () => { sound.playSFX("swordClash"); state.shakeIntensity = 11; spawnSparks(640, 430, 28, "#38bdf8"); });
+        if (t >= 21.5) triggerOnce("skelKatanaSlam", () => { sound.playSFX("heavyImpact"); state.shakeIntensity = 15; spawnSparks(950, 440, 36, "#38bdf8"); });
+        if (t >= 29.0) triggerOnce("astraComboSlash", () => { sound.playSFX("windSlash"); state.shakeIntensity = 13; state.hitFlash = 0.72; spawnSparks(980, 430, 36, "#7dd3fc"); });
+        if (t >= 38.5) triggerOnce("sacrificeBeam", () => { sound.playSFX("shadowBeam"); state.shakeIntensity = 16; spawnSparks(750, 338, 40, "#c084fc"); });
+        if (t >= 52.0) triggerOnce("finalWindBladeRegent", () => { sound.playSFX("windSlash"); state.shakeIntensity = 16; state.hitFlash = 0.95; spawnSparks(1030, 440, 46, "#38bdf8"); });
+
+        const beamActive = t > 38 && t < 46.5;
+        const skeletonDead = t >= 46.5;
+        const windBladeActive = t > 51.5 && t < 55;
+        const regentSplit = t >= 53.5 ? Math.min(1.5, (t - 53.5) / 3.5) : 0;
+
+        camZoom = windBladeActive ? 1.25 : beamActive ? 1.16 : (t > 3 && t < 9) ? 1.15 : 1.07;
+        applyCamera(camZoom, -35, 0);
+        drawChamberBackground(t, true);
+
+        let astraX = 340;
+        let astraY = 568;
+        let astraSwing = 0;
+        let astraGuard = false;
+        let astraDash = false;
+        let astraShout = false;
+
+        if (t >= 2.5 && t < 9.0) {
+          astraX = 340 + Math.min(430, (t - 2.5) * 260);
+          astraDash = t < 4.2;
+          if ((t > 3.8 && t < 4.8) || (t > 6.8 && t < 7.8)) {
+            astraSwing = ((t * 2) % 1);
+          }
+        } else if (t >= 9.0 && t < 16.5) {
+          astraX = 520;
+          astraGuard = true;
+        } else if (t >= 25.5 && t < 33) {
+          const p = (t - 25.5) / 7.5;
+          astraX = 420 + Math.sin(p * Math.PI) * 440;
+          astraY = 568 - Math.sin(p * Math.PI) * 100;
+          astraDash = true;
+          astraSwing = p > 0.45 && p < 0.75 ? (p - 0.45) * 3 : 0;
+        } else if (t >= 50.5 && t < 55.5) {
+          const p = (t - 50.5) / 5;
+          astraX = 360 + Math.min(540, p * 680);
+          astraDash = true;
+          astraShout = true;
+          astraSwing = windBladeActive ? (t - 51.5) / 3.5 : 0;
+        }
+
+        drawAstra(astraX, astraY, 1.18, {
+          facing: 1,
+          time: t,
+          windAura: true,
+          dashing: astraDash,
+          guardPose: astraGuard,
+          attackSwing: astraSwing,
+          shouting: astraShout
+        });
+
+        if (!skeletonDead) {
+          let skelX = 580;
+          let skelKatana = 0;
+          if (t >= 17 && t < 25.5) {
+            const p = (t - 17) / 8.5;
+            skelX = 580 + Math.sin(p * Math.PI) * 215;
+            skelKatana = p > 0.35 && p < 0.75 ? (p - 0.35) * 2.5 : 0;
+          } else if (t >= 36 && t < 46.5) {
+            skelX = 735;
+          }
+          drawGiantSkeleton(skelX, 568, 1.12, {
+            time: t,
+            chained: false,
+            allied: true,
+            katanaSwing: skelKatana,
+            takingBeam: beamActive
+          });
+        }
+
+        let regentX = 1030;
+        if (t >= 3 && t < 9) regentX = 940;
+        if (t >= 21.5 && t < 25) regentX = 1030 + Math.sin(((t - 21.5) / 3.5) * Math.PI) * 45;
+
+        drawLordRegent(regentX, 568, 1.18, {
+          facing: -1,
+          time: t,
+          daggerFlurry: (t >= 2.5 && t < 16.5) ? 1 : 0,
+          casting: (t >= 34 && t < 46.5),
+          splitProgress: regentSplit
+        });
+
+        // Twin Shadow Dagger Slash Projectiles during Regent's Flurry
+        if (t >= 9.5 && t < 16) {
+          for (let b = 0; b < 4; b++) {
+            const bx = 980 - ((t * 560 + b * 220) % 460);
+            const by = 400 + b * 28;
+            ctx.strokeStyle = "#9333ea";
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(bx, by, 26, Math.PI * 0.65, Math.PI * 1.35);
+            ctx.stroke();
+            ctx.strokeStyle = "#f3e8ff";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(bx - 3, by, 26, Math.PI * 0.65, Math.PI * 1.35);
+            ctx.stroke();
+          }
+        }
+
+        if (beamActive) {
+          const beamEndX = 755;
+          ctx.save();
+          ctx.strokeStyle = "#7e22ce";
+          ctx.lineWidth = 42 + Math.sin(t * 32) * 9;
+          ctx.beginPath();
+          ctx.moveTo(990, 452);
+          ctx.lineTo(beamEndX, 338);
+          ctx.stroke();
+          ctx.strokeStyle = "#e9d5ff";
+          ctx.lineWidth = 15;
+          ctx.beginPath();
+          ctx.moveTo(990, 452);
+          ctx.lineTo(beamEndX, 338);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (windBladeActive) {
+          const prog = (t - 51.5) / 3.5;
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.arc(650 + prog * 470, 450, 120, -0.75, 0.75);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(650 + prog * 470, 450, 120, -0.75, 0.75);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+      } else if (scId === "scene7A") {
+        if (t < 16) {
+          camZoom = 1.12;
+          applyCamera(camZoom, 0, 0);
+          drawChamberBackground(t, true);
+          // Fallen Samurai Kabuto Helmet with Gold Horns
+          ctx.fillStyle = "#1e293b";
+          ctx.strokeStyle = "#eab308";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(760, 558, 28, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          drawAstra(620, 568, 1.18, { facing: 1, time: t, kneeling: true, swordDrawn: false });
+        } else {
+          const t2 = t - 16;
+          camZoom = 1.08 + t2 * 0.01;
+          applyCamera(camZoom, 0, 0);
+          drawVillageBackground(t, false);
+          drawMom(665, 568, 1.18, { facing: -1, time: t, hugging: true, worried: false });
+          drawAstra(615, 568, 1.18, { facing: 1, time: t, hugging: true, swordDrawn: false });
+        }
+
+      } else if (scId === "scene5B") {
+        // Extended 56s Curved Blade vs Colossal Katana Duel!
+        if (t >= 8.0) triggerOnce("skelClash1", () => { sound.playSFX("swordClash"); state.shakeIntensity = 12; state.hitFlash = 0.65; spawnSparks(770, 410, 34, "#38bdf8"); });
+        if (t >= 19.5) triggerOnce("skelKatanaParry", () => { sound.playSFX("swordClash"); state.shakeIntensity = 15; spawnSparks(720, 490, 36, "#c084fc"); });
+        if (t >= 29.5) triggerOnce("skelRapidSlash", () => { sound.playSFX("windSlash"); state.shakeIntensity = 12; state.hitFlash = 0.62; spawnSparks(820, 380, 30, "#7dd3fc"); });
+        if (t >= 39.0) triggerOnce("astraTakesKatanaHit", () => { sound.playSFX("heavyImpact"); state.shakeIntensity = 18; spawnSparks(710, 465, 36, "#ef4444"); });
+        if (t >= 42.0) triggerOnce("finalWindBladeSkel", () => { sound.playSFX("windSlash"); state.shakeIntensity = 16; state.hitFlash = 0.95; spawnSparks(840, 425, 46, "#38bdf8"); });
+
+        const katanaSmash = (t > 18.0 && t < 21.0) || (t > 37.5 && t < 41.0);
+        const windCut = t > 41.5 && t < 45;
+        const skelSplit = t >= 42.5 ? Math.min(1.5, (t - 42.5) / 4) : 0;
+
+        camZoom = windCut ? 1.25 : (t > 6.5 && t < 11.5) ? 1.15 : 1.09;
+        applyCamera(camZoom, -30, 0);
+        drawChamberBackground(t, false);
+
+        let astraX = 360;
+        let astraY = 568;
+        let astraDash = false;
+        let astraGuard = false;
+        let astraSwing = 0;
+
+        if (t >= 5.5 && t < 11.5) {
+          const p = (t - 5.5) / 6;
+          astraX = 360 + Math.sin(p * Math.PI) * 350;
+          astraY = 568 - Math.sin(p * Math.PI) * 115;
+          astraDash = true;
+          astraSwing = p > 0.35 && p < 0.65 ? (p - 0.35) * 3 : 0;
+        } else if (t >= 18 && t < 24.5) {
+          astraX = 560 - Math.min(160, Math.max(0, t - 19.5) * 45);
+          astraGuard = true;
+        } else if (t >= 27.5 && t < 33) {
+          const p = (t - 27.5) / 5.5;
+          astraX = 400 + Math.sin(p * Math.PI) * 360;
+          astraDash = true;
+          astraSwing = ((t * 3) % 1);
+        } else if (t >= 36 && t < 46) {
+          astraX = 360 + Math.min(350, (t - 36) * 90);
+          astraDash = t < 42.5;
+          astraSwing = windCut ? (t - 41.5) / 3.5 : 0;
+        } else if (t >= 46) {
+          astraX = 680;
+        }
+
+        drawAstra(astraX, astraY, 1.18, {
+          facing: 1,
+          time: t,
+          windAura: true,
+          dashing: astraDash,
+          guardPose: astraGuard,
+          injured: t >= 39.0,
+          attackSwing: astraSwing,
+          shouting: t < 8.5 || windCut
+        });
+
+        drawGiantSkeleton(840, 568, 1.15, {
+          time: t,
+          chained: true,
+          katanaSwing: katanaSmash ? ((t * 1.5) % 1) : 0,
+          lungeOffset: katanaSmash ? -35 : 0,
+          splitProgress: skelSplit
+        });
+
+        if (windCut) {
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 16;
+          ctx.beginPath();
+          ctx.moveTo(620, 425);
+          ctx.lineTo(1080, 425);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(620, 425);
+          ctx.lineTo(1080, 425);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+      } else if (scId === "scene6B") {
+        if (t >= 25.2) {
+          triggerOnce("regentExecuteBeam", () => {
+            sound.playSFX("shadowBeam");
+            state.shakeIntensity = 16;
+            state.hitFlash = 0.88;
+            spawnSparks(545, 438, 36, "#a855f7");
+          });
+        }
+        camZoom = 1.08 + Math.min(0.14, t * 0.004);
+        applyCamera(camZoom, 0, 0);
+
+        drawVillageBackground(t, true);
+        if (Math.random() < 0.65) {
+          spawnParticle(Math.random() * W, 540, (Math.random() - 0.5) * 40, -90 - Math.random() * 80, 3, "#fb923c", 2.2);
+        }
+
+        drawMom(760, 568, 1.18, { facing: -1, time: t, fallen: true });
+
+        const teleportedBehind = t >= 23;
+        const regentX = teleportedBehind ? 330 : 830;
+        const regentFacing = teleportedBehind ? 1 : -1;
+        if (t < 22 || t >= 23) {
+          drawLordRegent(regentX, 568, 1.18, {
+            facing: regentFacing,
+            time: t,
+            daggerFlurry: 1,
+            casting: t >= 24 && t < 29
+          });
+        }
+
+        const astraWalkX = Math.min(520, 220 + t * 24);
+        const astraDead = t >= 28;
+        drawAstra(astraDead ? 660 : astraWalkX, 568, 1.18, {
+          facing: 1,
+          time: t,
+          injured: true,
+          walking: !astraDead && astraWalkX < 520,
+          lying: astraDead,
+          swordDrawn: !astraDead
+        });
+
+        if (t >= 25 && t < 28.5) {
+          ctx.save();
+          ctx.strokeStyle = "#7e22ce";
+          ctx.lineWidth = 32;
+          ctx.beginPath();
+          ctx.moveTo(370, 438);
+          ctx.lineTo(545, 438);
+          ctx.stroke();
+          ctx.strokeStyle = "#e9d5ff";
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.moveTo(370, 438);
+          ctx.lineTo(545, 438);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      updateAndDrawParticles(dt);
+      ctx.restore();
+
+      if (state.hitFlash > 0.01) {
+        ctx.fillStyle = `rgba(224, 242, 254, ${state.hitFlash * 0.45})`;
+        ctx.fillRect(0, 0, W, H);
+        state.hitFlash = Math.max(0, state.hitFlash - dt * 2.8);
+      }
+
+      if (state.fadeAlpha > 0) {
+        ctx.fillStyle = `rgba(4, 6, 14, ${state.fadeAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+        state.fadeAlpha = Math.max(0, state.fadeAlpha - dt * 1.4);
+      }
+    }
+
+    function applyCamera(zoom, panX, panY) {
+      ctx.translate(W / 2 + panX, H / 2 + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+    }
+
+    /* =========================================================================
+       8. MAIN ANIMATION LOOP & SUBTITLE SYNCHRONIZATION
+       ========================================================================= */
+    let lastTimestamp = 0;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateSubtitles() {
+      if (state.mode !== "playing") {
+        subtitleBox.classList.remove("visible");
+        return;
+      }
+      const sc = SCENES[state.sceneId];
+      if (!sc) return;
+
+      let activeBeat = null;
+      for (let i = sc.beats.length - 1; i >= 0; i--) {
+        if (state.sceneTime >= sc.beats[i].t) {
+          activeBeat = sc.beats[i];
+          break;
+        }
+      }
+      if (activeBeat) {
+        speakerLabel.textContent = activeBeat.speaker;
+        speakerLabel.style.color =
+          activeBeat.speaker.includes("ASTRA") ? "#38bdf8" :
+          activeBeat.speaker.includes("MOM") ? "#fca5a5" :
+          activeBeat.speaker.includes("REGENT") ? "#c084fc" :
+          activeBeat.speaker.includes("SKELETON") ? "#fde047" : "#7dd3fc";
+        dialogueText.textContent = typeof activeBeat.text === "function" ? activeBeat.text() : activeBeat.text;
+        subtitleBox.classList.add("visible");
+      } else {
+        subtitleBox.classList.remove("visible");
+      }
+    }
+
+    function loop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (state.mode === "playing") {
+        state.sceneTime += dt;
+        state.totalMovieTime += dt;
+        timerDisplay.textContent = `${formatTime(state.totalMovieTime)} / 04:20`;
+
+        const sc = SCENES[state.sceneId];
+        if (sc && state.sceneTime >= sc.duration) {
+          sc.onEnd();
+        }
+      }
+
+      updateSubtitles();
+      renderCurrentScene(dt);
+      requestAnimationFrame(loop);
+    }
+
+    /* =========================================================================
+       9. START & RESTART CONTROLS (WITH PRE-START VERSION CHECK)
+       ========================================================================= */
+    async function startOrRestartMovie() {
+      const reloading = await checkForNewerBuild(false);
+      if (reloading) return;
+
+      sound.init();
+      titleOverlay.style.display = "none";
+      endingOverlay.style.display = "none";
+      choiceOverlay.classList.remove("active");
+
+      state.mode = "playing";
+      state.totalMovieTime = 0;
+      state.choice1Result = "gentle";
+      state.choice2Result = "ask";
+      transitionTo("scene1");
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startOrRestartMovie);
+    document.getElementById("replay-btn").addEventListener("click", startOrRestartMovie);
+    document.getElementById("restart-hud-btn").addEventListener("click", startOrRestartMovie);
+
+    document.getElementById("mute-btn").addEventListener("click", (e) => {
+      sound.init();
+      const isMuted = sound.toggleMute();
+      e.target.textContent = isMuted ? "🔇 Muted" : "🔊 Audio On";
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
